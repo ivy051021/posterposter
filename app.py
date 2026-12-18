@@ -2,41 +2,54 @@ import streamlit as st
 import matplotlib.pyplot as plt
 import numpy as np
 
-st.set_page_config(page_title="03. Interactive Generative Poster", layout="centered")
-st.title("③ Interactive Generative Poster")
+st.set_page_config(page_title='04. 3D-like Generative Poster', layout='centered')
+st.title('④ 3D-like Generative Poster with 2D Tricks')
 
-PALETTES = {
-    'Neon': ['#FF007F', '#7F00FF', '#00F0FF', '#FFE600'],
-    'Earthy': ['#264653', '#2A9D8F', '#E9C46A', '#F4A261'],
-    'Monochrome': ['#1A1A1A', '#4A4A4A', '#8A8A8A', '#CCCCCC']
-}
+def create_blob(center_x, center_y, radius, num_points=100, irregularity=0.2):
+    angles = np.linspace(0, 2 * np.pi, num_points, endpoint=False)
+    radii = radius + irregularity * radius * (np.random.rand(num_points) - 0.5)
+    x = center_x + radii * np.cos(angles)
+    y = center_y + radii * np.sin(angles)
+    return x, y
 
-def generate_blob_points(cx, cy, radius, wobble, num_points=200):
-    angles = np.linspace(0, 2 * np.pi, num_points)
-    r_variation = radius * (1 + wobble * np.sin(5 * angles) * np.cos(3 * angles))
-    return cx + r_variation * np.cos(angles), cy + r_variation * np.sin(angles)
-
-def draw_blob_pattern(layers, wobble, palette_name):
-    fig, ax = plt.subplots(figsize=(6, 6))
-    ax.set_xlim(-2, 2)
-    ax.set_ylim(-2, 2)
+def generate_poster_plot(num_blobs_input, irregularity_factor=0.2):
+    fig, ax = plt.subplots(figsize=(8, 8))
     ax.set_aspect('equal')
+    ax.set_facecolor('#f0f0f0')
+    ax.set_xlim(0, 10)
+    ax.set_ylim(0, 10)
     ax.axis('off')
-    palette = PALETTES[palette_name]
 
-    for i in range(layers, 0, -1):
-        radius = i * 0.2
-        color = palette[i % len(palette)]
-        x, y = generate_blob_points(0, 0, radius, wobble)
-        ax.fill(x, y, color=color, alpha=0.7, edgecolor='none')
+    colors = ['#FF0000', '#0000FF', '#FFFF00', '#00FF00', '#FF7F00', '#9400D3']
+    blobs_data = []
+    for i in range(num_blobs_input):
+        blobs_data.append({
+            'center_x': np.random.uniform(1.5, 8.5),
+            'center_y': np.random.uniform(1.5, 8.5),
+            'radius': np.random.uniform(0.8, 2.0),
+            'color': np.random.choice(colors),
+            'zorder': i * 2
+        })
 
-    ax.set_title(f"Interactive Generative Canvas ({palette_name})", fontsize=12, pad=10)
+    blobs_data.sort(key=lambda b: b['center_y'])
+
+    for blob_info in blobs_data:
+        current_irregularity = max(0.05, np.random.uniform(irregularity_factor - 0.1, irregularity_factor + 0.1))
+        blob_x, blob_y = create_blob(
+            blob_info['center_x'], blob_info['center_y'], blob_info['radius'], irregularity=current_irregularity
+        )
+        shadow_offset_x = np.random.uniform(0.02, 0.08)
+        shadow_offset_y = np.random.uniform(-0.02, -0.08)
+        ax.fill(blob_x + shadow_offset_x, blob_y + shadow_offset_y, color='black', alpha=0.2, zorder=blob_info['zorder'])
+        ax.fill(blob_x, blob_y, color=blob_info['color'], zorder=blob_info['zorder'] + 1, edgecolor=None, linewidth=0)
+
+    plt.title(f'Generative Poster with {num_blobs_input} Random Blobs and Shadows', fontsize=14)
     return fig
 
 with st.sidebar:
-    st.header("Interactive Controls")
-    layers = st.slider("Layers", 1, 10, 5)
-    wobble = st.slider("Wobble", 0.0, 0.8, 0.2, 0.05)
-    palette_name = st.selectbox("Palette", list(PALETTES.keys()))
+    st.header('Poster Settings')
+    num_blobs_slider = st.slider('Number of Blobs', min_value=1, max_value=10, value=4, step=1)
+    irregularity_slider = st.slider('Irregularity', min_value=0.0, max_value=0.5, value=0.2, step=0.05)
 
-st.pyplot(draw_blob_pattern(layers, wobble, palette_name))
+st.button('Generate Poster')
+st.pyplot(generate_poster_plot(num_blobs_slider, irregularity_slider))
