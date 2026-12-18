@@ -1,64 +1,42 @@
 import streamlit as st
 import matplotlib.pyplot as plt
 import numpy as np
-import random
 
-st.set_page_config(page_title="02. Preset Style Poster", layout="centered")
-st.title("② Preset Style Generative Poster")
+st.set_page_config(page_title="03. Interactive Generative Poster", layout="centered")
+st.title("③ Interactive Generative Poster")
 
-def generate_blob_coordinates(num_points=100, base_radius=1.0, wobble_factor=0.2, center=(0, 0)):
-    angles = np.linspace(0, 2 * np.pi, num_points, endpoint=False)
-    radii = base_radius + base_radius * wobble_factor * (np.random.rand(num_points) - 0.5) * 2
-    return center[0] + radii * np.cos(angles), center[1] + radii * np.sin(angles)
-
-PRESETS = {
-    'Minimal': {
-        'background': '#FFFFFF',
-        'palette': ['#1A1A1A', '#4A4A4A', '#8A8A8A', '#CCCCCC'],
-        'min_wobble': 0.05,
-        'max_wobble': 0.15,
-        'num_blobs': 6
-    },
-    'Pastel': {
-        'background': '#FFF8F0',
-        'palette': ['#FFB5A7', '#FCD5CE', '#F8EDEB', '#F9DCC4', '#FEC89A'],
-        'min_wobble': 0.1,
-        'max_wobble': 0.3,
-        'num_blobs': 8
-    },
-    'Vivid': {
-        'background': '#0D0D1A',
-        'palette': ['#FF007F', '#7F00FF', '#00F0FF', '#FFE600'],
-        'min_wobble': 0.2,
-        'max_wobble': 0.5,
-        'num_blobs': 7
-    }
+PALETTES = {
+    'Neon': ['#FF007F', '#7F00FF', '#00F0FF', '#FFE600'],
+    'Earthy': ['#264653', '#2A9D8F', '#E9C46A', '#F4A261'],
+    'Monochrome': ['#1A1A1A', '#4A4A4A', '#8A8A8A', '#CCCCCC']
 }
 
-def draw_preset_poster(style_name='Pastel', canvas_size=(8, 10)):
-    preset = PRESETS[style_name]
-    fig, ax = plt.subplots(figsize=canvas_size)
-    ax.set_facecolor(preset['background'])
+def generate_blob_points(cx, cy, radius, wobble, num_points=200):
+    angles = np.linspace(0, 2 * np.pi, num_points)
+    r_variation = radius * (1 + wobble * np.sin(5 * angles) * np.cos(3 * angles))
+    return cx + r_variation * np.cos(angles), cy + r_variation * np.sin(angles)
+
+def draw_blob_pattern(layers, wobble, palette_name):
+    fig, ax = plt.subplots(figsize=(6, 6))
+    ax.set_xlim(-2, 2)
+    ax.set_ylim(-2, 2)
+    ax.set_aspect('equal')
     ax.axis('off')
-    ax.set_xlim(-canvas_size[0]/2, canvas_size[0]/2)
-    ax.set_ylim(-canvas_size[1]/2, canvas_size[1]/2)
-    ax.set_aspect('equal', adjustable='box')
+    palette = PALETTES[palette_name]
 
-    for _ in range(preset['num_blobs']):
-        color = random.choice(preset['palette'])
-        radius = random.uniform(1.0, 3.0)
-        wobble = random.uniform(preset['min_wobble'], preset['max_wobble'])
-        cx = random.uniform(-canvas_size[0]/3, canvas_size[0]/3)
-        cy = random.uniform(-canvas_size[1]/3, canvas_size[1]/3)
-        x, y = generate_blob_coordinates(120, radius, wobble, (cx, cy))
-        ax.fill(x, y, color=color, alpha=0.75, edgecolor='none')
+    for i in range(layers, 0, -1):
+        radius = i * 0.2
+        color = palette[i % len(palette)]
+        x, y = generate_blob_points(0, 0, radius, wobble)
+        ax.fill(x, y, color=color, alpha=0.7, edgecolor='none')
 
-    plt.title(f"Preset Style Poster: {style_name}", fontsize=16, pad=20)
+    ax.set_title(f"Interactive Generative Canvas ({palette_name})", fontsize=12, pad=10)
     return fig
 
 with st.sidebar:
-    st.header("Style Settings")
-    selected_style = st.selectbox("Choose Preset Style", list(PRESETS.keys()))
+    st.header("Interactive Controls")
+    layers = st.slider("Layers", 1, 10, 5)
+    wobble = st.slider("Wobble", 0.0, 0.8, 0.2, 0.05)
+    palette_name = st.selectbox("Palette", list(PALETTES.keys()))
 
-st.button("Regenerate Style")
-st.pyplot(draw_preset_poster(selected_style))
+st.pyplot(draw_blob_pattern(layers, wobble, palette_name))
