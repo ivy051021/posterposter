@@ -2,73 +2,63 @@ import streamlit as st
 import matplotlib.pyplot as plt
 import numpy as np
 import random
-from matplotlib.colors import to_hex
 
-st.set_page_config(page_title="Generative Poster", layout="centered")
-st.title("Generative Organic Blobs Poster")
-
-def generate_random_palette(num_colors):
-    """Generates a list of random hexadecimal color codes."""
-    palette = []
-    for _ in range(num_colors):
-        r, g, b = random.random(), random.random(), random.random()
-        palette.append(to_hex((r, g, b)))
-    return palette
+st.set_page_config(page_title="02. Preset Style Poster", layout="centered")
+st.title("② Preset Style Generative Poster")
 
 def generate_blob_coordinates(num_points=100, base_radius=1.0, wobble_factor=0.2, center=(0, 0)):
-    """Generates x, y coordinates for a single organic blob shape."""
     angles = np.linspace(0, 2 * np.pi, num_points, endpoint=False)
     radii = base_radius + base_radius * wobble_factor * (np.random.rand(num_points) - 0.5) * 2
-    x_coords = center[0] + radii * np.cos(angles)
-    y_coords = center[1] + radii * np.sin(angles)
-    return x_coords, y_coords
+    return center[0] + radii * np.cos(angles), center[1] + radii * np.sin(angles)
 
-def draw_poster(
-    num_blobs=7,
-    min_radius=1.0,
-    max_radius=4.0,
-    min_wobble=0.2,
-    max_wobble=0.7,
-    num_points_per_blob=150,
-    canvas_size=(8, 12),
-    background_color='#F8F8FF'
-):
-    palette = generate_random_palette(num_colors=num_blobs)
+PRESETS = {
+    'Minimal': {
+        'background': '#FFFFFF',
+        'palette': ['#1A1A1A', '#4A4A4A', '#8A8A8A', '#CCCCCC'],
+        'min_wobble': 0.05,
+        'max_wobble': 0.15,
+        'num_blobs': 6
+    },
+    'Pastel': {
+        'background': '#FFF8F0',
+        'palette': ['#FFB5A7', '#FCD5CE', '#F8EDEB', '#F9DCC4', '#FEC89A'],
+        'min_wobble': 0.1,
+        'max_wobble': 0.3,
+        'num_blobs': 8
+    },
+    'Vivid': {
+        'background': '#0D0D1A',
+        'palette': ['#FF007F', '#7F00FF', '#00F0FF', '#FFE600'],
+        'min_wobble': 0.2,
+        'max_wobble': 0.5,
+        'num_blobs': 7
+    }
+}
+
+def draw_preset_poster(style_name='Pastel', canvas_size=(8, 10)):
+    preset = PRESETS[style_name]
     fig, ax = plt.subplots(figsize=canvas_size)
-    ax.set_facecolor(background_color)
+    ax.set_facecolor(preset['background'])
     ax.axis('off')
     ax.set_xlim(-canvas_size[0]/2, canvas_size[0]/2)
     ax.set_ylim(-canvas_size[1]/2, canvas_size[1]/2)
     ax.set_aspect('equal', adjustable='box')
 
-    shuffled_indices = list(range(num_blobs))
-    random.shuffle(shuffled_indices)
+    for _ in range(preset['num_blobs']):
+        color = random.choice(preset['palette'])
+        radius = random.uniform(1.0, 3.0)
+        wobble = random.uniform(preset['min_wobble'], preset['max_wobble'])
+        cx = random.uniform(-canvas_size[0]/3, canvas_size[0]/3)
+        cy = random.uniform(-canvas_size[1]/3, canvas_size[1]/3)
+        x, y = generate_blob_coordinates(120, radius, wobble, (cx, cy))
+        ax.fill(x, y, color=color, alpha=0.75, edgecolor='none')
 
-    for i in shuffled_indices:
-        color = palette[i]
-        radius = random.uniform(min_radius, max_radius)
-        wobble = random.uniform(min_wobble, max_wobble)
-        center_x = random.uniform(-canvas_size[0]/3, canvas_size[0]/3)
-        center_y = random.uniform(-canvas_size[1]/3, canvas_size[1]/3)
+    plt.title(f"Preset Style Poster: {style_name}", fontsize=16, pad=20)
+    return fig
 
-        x, y = generate_blob_coordinates(num_points_per_blob, radius, wobble, (center_x, center_y))
-        ax.fill(x, y, color=color, alpha=0.7, edgecolor='none')
-
-    plt.title("Generative Organic Blobs Poster", fontsize=16, pad=20)
-    return fig  # plt.show() 대신 fig를 반환합니다.
-
-# 사이드바에서 조절할 수 있는 기능 (선택)
 with st.sidebar:
-    st.header("Poster Settings")
-    num_blobs = st.slider("Number of Blobs", 3, 15, 7)
-    max_wobble = st.slider("Max Wobble", 0.1, 1.0, 0.7, 0.05)
-    bg_color = st.color_picker("Background Color", "#F8F8FF")
+    st.header("Style Settings")
+    selected_style = st.selectbox("Choose Preset Style", list(PRESETS.keys()))
 
-# 버튼 누를 때마다 새로운 포스터 생성
-if st.button("Generate New Poster"):
-    fig = draw_poster(num_blobs=num_blobs, max_wobble=max_wobble, background_color=bg_color)
-    st.pyplot(fig)
-else:
-    # 처음 접속했을 때도 바로 하나 보이도록 출력
-    fig = draw_poster(num_blobs=num_blobs, max_wobble=max_wobble, background_color=bg_color)
-    st.pyplot(fig)
+st.button("Regenerate Style")
+st.pyplot(draw_preset_poster(selected_style))
